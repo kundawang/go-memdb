@@ -27,6 +27,13 @@ The database provides the following:
   results. This lets callers easily watch for changes in the database in a very general
   way.
 
+* Resumable Event Replay - An optional database-wide event log records every
+  committed insert, update and delete across all tables and indexes, in commit
+  order. Replay sessions stream the events without materializing them, and
+  confirm versions as they are processed. After a cancellation, disconnect or
+  restart, a session resumes from its last confirmed version, so every event
+  is delivered exactly once and confirmed events are released from memory.
+
 For the underlying immutable radix trees, see [go-immutable-radix](https://github.com/hashicorp/go-immutable-radix).
 
 Documentation

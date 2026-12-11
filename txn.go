@@ -161,6 +161,15 @@ func (txn *Txn) Commit() {
 	}
 	txn.rootTxn.Notify()
 
+	// Append the committed changes to the event log, if it is enabled. This
+	// happens while the writer lock is still held so that event versions
+	// are assigned in exactly the order commits become visible.
+	if el := txn.db.eventLog.Load(); el != nil && txn.changes != nil {
+		if cs := txn.Changes(); len(cs) > 0 {
+			el.append(cs)
+		}
+	}
+
 	// Clear the txn
 	txn.rootTxn = nil
 	txn.modified = nil

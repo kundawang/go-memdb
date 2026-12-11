@@ -31,6 +31,10 @@ type MemDB struct {
 	root    unsafe.Pointer // *iradix.Tree underneath
 	primary bool
 
+	// eventLog, when non-nil, records every committed change so that
+	// replay sessions can stream them. Enabled with EnableEventLog.
+	eventLog atomic.Pointer[eventLog]
+
 	// There can only be a single writer at once
 	writer sync.Mutex
 }
@@ -79,6 +83,10 @@ func (db *MemDB) Txn(write bool) *Txn {
 		db:      db,
 		write:   write,
 		rootTxn: db.getRoot().Txn(),
+	}
+	if write && db.eventLog.Load() != nil {
+		// The event log needs the changes of every write transaction.
+		txn.TrackChanges()
 	}
 	return txn
 }
